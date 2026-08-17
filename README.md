@@ -18,10 +18,20 @@ wood, peeling paint. Built as a gift for an abstract artist.
   photo), and "Marry" (blend two textures).
 - **Similar** — more-like-this by colour or by structure (Lab histograms + Gabor
   filter bank, precomputed at build time).
-- **Palette** — a 6-swatch palette per texture, click to copy hex.
+- **Palette** — four extraction views per texture (Dominant / Vivid / Muted /
+  Accents), click any swatch to identify it.
+- **Eyedropper** — pick colours straight off the canvas (point, 5×5 blend, or
+  25×25 patch average), with a live readout.
+- **Colour identity card** — for any picked colour: its nearest *named* colour
+  (from the MIT-licensed `color-name-list` "bestof" set), the closest real
+  acrylic paints by ΔE2000 (`docs/data/paints.json`), and 1–3 mixing recipes
+  computed with single-constant Kubelka-Munk pigment mixing over a base set of
+  mixing paints (log-scale weight search + multiplicative refinement).
+- **Colours** — an archive of kept colours, each remembering which texture it
+  came from.
 - **Simple / Studio** toggle, starred favourites, saved looks — all remembered
   per device.
-- **Export** — download any state of any texture as PNG.
+- **Export** — download any state of any texture as PNG at full resolution.
 
 ## Privacy model
 

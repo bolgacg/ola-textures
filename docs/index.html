@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ola Textures</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23141210'/><circle cx='50' cy='50' r='30' fill='none' stroke='%23c96f3a' stroke-width='9'/></svg>">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ============ UNLOCK ============ -->
+<div id="unlock">
+  <div class="unlock-card">
+    <div class="unlock-mark">OLA<span>&nbsp;TEXTURES</span></div>
+    <p class="unlock-sub">A private collection of found surfaces.</p>
+    <form id="unlock-form" autocomplete="off">
+      <input id="pass" type="password" placeholder="the magic words" autocomplete="current-password" spellcheck="false">
+      <button type="submit" id="unlock-btn">Open</button>
+    </form>
+    <label class="remember"><input type="checkbox" id="remember" checked> Keep me signed in on this device</label>
+    <p id="unlock-msg" class="unlock-msg"></p>
+  </div>
+  <p class="unlock-foot">made for Ola</p>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" hidden>
+  <header id="topbar">
+    <div class="wordmark" id="home-link" title="Back to the wall">OLA<span>&nbsp;TEXTURES</span></div>
+    <nav class="views" id="views">
+      <button class="view-btn active" data-view="wall">Wall</button>
+      <button class="view-btn" data-view="starred">Starred</button>
+      <button class="view-btn" data-view="atlas">Atlas</button>
+    </nav>
+    <div class="top-right">
+      <div class="mode-switch" id="mode-switch" title="Studio mode shows every tool">
+        <button data-mode="simple" class="active">Simple</button><button data-mode="studio">Studio</button>
+      </div>
+      <button class="icon-btn" id="lock-btn" title="Lock the collection">
+        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="controls">
+    <div class="sorts" id="sorts">
+      <button data-sort="spectrum" class="active">Spectrum</button>
+      <button data-sort="light">Light</button>
+      <button data-sort="shuffle">Shuffle</button>
+    </div>
+    <div class="chips" id="family-chips"></div>
+    <div class="count" id="count"></div>
+  </div>
+
+  <main id="wall"></main>
+
+  <section id="atlas" hidden>
+    <div class="atlas-empty">
+      <svg viewBox="0 0 24 24" class="atlas-glyph"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z" fill="none"/><circle cx="12" cy="10" r="2.6" fill="none"/></svg>
+      <h2>The atlas is waiting</h2>
+      <p>None of these photos carry location data &mdash; Messenger removes it when pictures are sent in a chat.</p>
+      <p>To put the collection on the map, add the <em>originals</em>: upload straight from the phone&rsquo;s gallery to the
+      <span class="mono">Ola&nbsp;Textures</span> folder in Google&nbsp;Drive (or share via Google&nbsp;Photos).
+      Photos added that way keep their place and time, and each one will appear here as a pin.</p>
+    </div>
+  </section>
+</div>
+
+<!-- ============ FOCUS ============ -->
+<div id="focus" hidden>
+  <div class="stage-wrap">
+    <button class="icon-btn ghost" id="focus-close" title="Back to the wall (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none"/></svg>
+    </button>
+    <button class="nav-arrow prev" id="focus-prev" title="Previous (←)"><svg viewBox="0 0 24 24"><path d="M14.5 5L8 12l6.5 7" fill="none"/></svg></button>
+    <button class="nav-arrow next" id="focus-next" title="Next (→)"><svg viewBox="0 0 24 24"><path d="M9.5 5L16 12l-6.5 7" fill="none"/></svg></button>
+    <div class="stage" id="stage">
+      <canvas id="gl-canvas"></canvas>
+      <div class="stage-hint" id="stage-hint" hidden></div>
+    </div>
+    <div class="specimen-line">
+      <button class="star-btn" id="star-btn" title="Star this texture">
+        <svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg>
+      </button>
+      <span class="mono" id="specimen-id"></span>
+      <span class="mono dim" id="specimen-dims"></span>
+      <div class="pal-strip" id="pal-strip"></div>
+      <button class="text-btn" id="compare-btn" title="Hold to see the untouched photo">hold&nbsp;=&nbsp;original</button>
+    </div>
+    <div class="similar" id="similar">
+      <div class="similar-head">
+        <span class="label">SIMILAR</span>
+        <div class="sim-toggle" id="sim-toggle">
+          <button data-sim="color" class="active">by colour</button><button data-sim="structure">by structure</button>
+        </div>
+      </div>
+      <div class="similar-strip" id="similar-strip"></div>
+    </div>
+  </div>
+
+  <aside class="rail" id="rail">
+    <nav class="rail-tabs" id="rail-tabs"></nav>
+    <div class="rail-body" id="rail-body"></div>
+    <div class="rail-foot">
+      <button id="reset-btn" class="text-btn">Reset all</button>
+      <button id="export-btn" class="primary-btn">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none"/></svg>
+        Download PNG
+      </button>
+    </div>
+  </aside>
+</div>
+
+<div id="toast" hidden></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

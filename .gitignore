@@ -1,0 +1,18 @@
+# ---- what this repo publishes: docs/ (the site) + tools/ (the pipeline) ----
+
+# unencrypted originals never leave this machine
+source/
+photos/
+
+# the passphrase never enters the repo
+tools/.passphrase
+
+# sibling project in this folder: the printed art books (built locally, 245MB)
+book/
+fonts/
+contact_sheet.jpg
+comparison.jpg
+
+__pycache__/
+*.pyc
+.DS_Store

@@ -8,8 +8,8 @@ photos/
 tools/.passphrase
 
 # sibling project in this folder: the printed art books (built locally, 245MB)
-book/
-fonts/
+/book/
+/fonts/
 contact_sheet.jpg
 comparison.jpg
 

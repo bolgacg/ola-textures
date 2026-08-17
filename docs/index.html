@@ -33,6 +33,7 @@
     <nav class="views" id="views">
       <button class="view-btn active" data-view="wall">Wall</button>
       <button class="view-btn" data-view="starred">Starred</button>
+      <button class="view-btn" data-view="colours">Colours</button>
       <button class="view-btn" data-view="atlas">Atlas</button>
     </nav>
     <div class="top-right">
@@ -56,6 +57,20 @@
   </div>
 
   <main id="wall"></main>
+
+  <section id="colours" hidden>
+    <div class="colours-head">
+      <span class="label">KEPT COLOURS</span>
+      <span class="count" id="colours-count"></span>
+    </div>
+    <div class="colour-grid" id="colour-grid"></div>
+    <div class="colours-empty" id="colours-empty" hidden>
+      <h2>No colours kept yet</h2>
+      <p>Use the eyedropper on any texture, or tap a palette swatch, and choose
+      <em>Keep this colour</em>. Everything you keep collects here, with its name,
+      the nearest real paints, and how to mix it.</p>
+    </div>
+  </section>
 
   <section id="atlas" hidden>
     <div class="atlas-empty">
@@ -88,6 +103,12 @@
       <span class="mono" id="specimen-id"></span>
       <span class="mono dim" id="specimen-dims"></span>
       <div class="pal-strip" id="pal-strip"></div>
+      <button class="icon-btn small" id="dropper-btn" title="Eyedropper — pick a colour off the canvas">
+        <svg viewBox="0 0 24 24"><path d="M17.5 3.5a2.6 2.6 0 0 1 3.7 3.7l-2.1 2.1-3.7-3.7zM14 7l3.7 3.7-8.2 8.2c-.5.5-1.6.8-2.9 1-.8.1-1.4-.5-1.3-1.3.2-1.3.5-2.4 1-2.9z"/></svg>
+      </button>
+      <div class="drop-modes" id="drop-modes" hidden>
+        <button data-dm="0">point</button><button data-dm="1">blend</button><button data-dm="2">patch</button>
+      </div>
       <button class="text-btn" id="compare-btn" title="Hold to see the untouched photo">hold&nbsp;=&nbsp;original</button>
     </div>
     <div class="similar" id="similar">

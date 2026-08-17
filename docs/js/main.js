@@ -5,6 +5,8 @@ import { store } from './store.js';
 import { Gallery } from './gallery.js';
 import { Focus } from './focus.js';
 import { toast } from './ui.js';
+import { loadNames, loadPaints, nearestName } from './color.js';
+import { openIdCard, closeIdCard, idCardOpen } from './idcard.js';
 
 const FAMILY_COLORS = {
   red: '#c34a3c', rust: '#c96f3a', yellow: '#cfa63b', green: '#7d9455',
@@ -79,6 +81,10 @@ async function enter(animate) {
     '--topbar-h', document.getElementById('topbar').offsetHeight + 'px');
   setTopbarH();
   window.addEventListener('resize', setTopbarH);
+
+  // colour intelligence loads in the background; cards work once it lands
+  loadNames().catch(() => {});
+  loadPaints().catch(() => {});
 }
 
 function buildControls(manifest) {
@@ -126,11 +132,14 @@ function bindTopbar() {
     focus && focus.close();
     for (const x of views.querySelectorAll('.view-btn')) x.classList.toggle('active', x === b);
     const v = b.dataset.view;
+    const onWall = v === 'wall' || v === 'starred';
     document.getElementById('atlas').hidden = v !== 'atlas';
-    document.getElementById('wall').hidden = v === 'atlas';
-    document.getElementById('controls').style.display = v === 'atlas' ? 'none' : '';
+    document.getElementById('colours').hidden = v !== 'colours';
+    document.getElementById('wall').hidden = !onWall;
+    document.getElementById('controls').style.display = onWall ? '' : 'none';
     gallery.starredOnly = v === 'starred';
-    if (v !== 'atlas') { gallery.layout(); updateCount(); }
+    if (v === 'colours') renderColours();
+    if (onWall) { gallery.layout(); updateCount(); }
   });
 
   document.getElementById('home-link').addEventListener('click', () => {
@@ -159,16 +168,44 @@ function bindTopbar() {
   });
 }
 
+function renderColours() {
+  const grid = document.getElementById('colour-grid');
+  const empty = document.getElementById('colours-empty');
+  const count = document.getElementById('colours-count');
+  const list = store.colors;
+  grid.textContent = '';
+  empty.hidden = list.length > 0;
+  count.textContent = list.length ? `${list.length} KEPT` : '';
+  for (const c of list) {
+    const name = nearestName(c.hex);
+    const card = document.createElement('button');
+    card.className = 'colour-card';
+    card.innerHTML = `
+      <span class="cc-swatch" style="background:${c.hex}"></span>
+      <span class="cc-meta">
+        <span class="cc-name">${name ? name.name : '…'}</span>
+        <span class="mono dim">${c.hex}${c.src ? ' · ' + c.src : ''}</span>
+      </span>`;
+    card.addEventListener('click', () => openIdCard(c.hex, { src: c.src, ts: c.ts, onArchiveChange: renderColours }));
+    grid.appendChild(card);
+  }
+}
+
 function bindKeys() {
   window.addEventListener('keydown', (e) => {
     if (e.target.matches('input, textarea')) return;
+    if (e.key === 'Escape' && idCardOpen()) { closeIdCard(); return; }
     const focused = !document.getElementById('focus').hidden;
     if (!focused) return;
-    if (e.key === 'Escape') focus.close();
+    if (e.key === 'Escape') {
+      if (focus.dropperOn) focus.setDropper(false);
+      else focus.close();
+    }
     else if (e.key === 'ArrowLeft') focus.nav(-1);
     else if (e.key === 'ArrowRight') focus.nav(1);
     else if (e.key === 's') document.getElementById('star-btn').click();
     else if (e.key === 'e') focus.exportPNG();
+    else if (e.key === 'i') focus.setDropper(!focus.dropperOn);
   });
 }
 

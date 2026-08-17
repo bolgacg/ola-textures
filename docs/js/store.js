@@ -42,4 +42,21 @@ export const store = {
 
   get simBy() { return get('simBy', 'color'); },
   set simBy(v) { set('simBy', v); },
+
+  get colors() { return get('colors', []); },        // [{hex, src, ts}] newest first
+  addColor(hex, src) {
+    const list = get('colors', []);
+    if (list.some(c => c.hex === hex && c.src === src)) return false;
+    list.unshift({ hex, src: src || null, ts: Date.now() });
+    set('colors', list.slice(0, 400));
+    return true;
+  },
+  removeColor(ts) { set('colors', get('colors', []).filter(c => c.ts !== ts)); },
+  hasColor(hex, src) { return get('colors', []).some(c => c.hex === hex && c.src === src); },
+
+  get dropMode() { return get('dropMode', 1); },     // 0 point, 1 blend, 2 patch
+  set dropMode(v) { set('dropMode', v); },
+
+  get palView() { return get('palView', 'dominant'); },
+  set palView(v) { set('palView', v); },
 };

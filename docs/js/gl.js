@@ -39,8 +39,8 @@ uniform float uBlendMix;
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 vec2 mapUV(vec2 uv) {
-  if (uTileMode == 1) {                 // 2x2 mirror tile of the crop window
-    vec2 t = uv * 2.0;
+  if (uTileMode > 0) {                  // mirror-tiled grid of the crop window: 1 -> 2x2, 2 -> 4x4
+    vec2 t = uv * (uTileMode == 1 ? 2.0 : 4.0);
     t = 1.0 - abs(1.0 - mod(t, 2.0));   // mirrored repeat
     uv = t;
   }
@@ -277,5 +277,22 @@ export class Renderer {
     gl.uniform1f(this.u.uBlendMix, p.blendMix);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /** Average colour of a (2r+1)^2 patch centred on canvas pixel (cx, cy), top-left origin. */
+  readRect(cx, cy, r = 0) {
+    const gl = this.gl;
+    const w = this.canvas.width, h = this.canvas.height;
+    const x0 = Math.max(0, Math.round(cx) - r);
+    const y0 = Math.max(0, (h - 1 - Math.round(cy)) - r);   // flip to GL origin
+    const rw = Math.min(w - x0, 2 * r + 1);
+    const rh = Math.min(h - y0, 2 * r + 1);
+    if (rw < 1 || rh < 1) return null;
+    const buf = new Uint8Array(rw * rh * 4);
+    gl.readPixels(x0, y0, rw, rh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    let sr = 0, sg = 0, sb = 0;
+    const n = rw * rh;
+    for (let i = 0; i < n; i++) { sr += buf[i * 4]; sg += buf[i * 4 + 1]; sb += buf[i * 4 + 2]; }
+    return [Math.round(sr / n), Math.round(sg / n), Math.round(sb / n)];
   }
 }

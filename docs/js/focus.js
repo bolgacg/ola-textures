@@ -5,6 +5,8 @@ import { Renderer, DEFAULTS } from './gl.js';
 import { dream, rouletteCrop } from './remix.js';
 import { store } from './store.js';
 import { toast, hexToRgb01, rgb01ToHex, dyeInterface, resetInterfaceDye } from './ui.js';
+import { extractPalettes, rgbToHex } from './color.js';
+import { openIdCard, closeIdCard, idCardOpen } from './idcard.js';
 
 const ICONS = {
   light: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>',
@@ -70,8 +72,11 @@ export class Focus {
     this.params = { ...DEFAULTS };
     this.activeTab = 'light';
     this.holdOriginal = false;
+    this.stageReady = false;
+    this.dropperOn = false;
     this.onStarChange = null;             // set by main.js
     this.bindChrome();
+    this.bindDropper();
   }
 
   // ---------- lifecycle ----------
@@ -99,16 +104,22 @@ export class Focus {
     this.showTab(this.activeTab);
     this.renderSimilar();
 
+    this.stageReady = false;
+    document.getElementById('export-btn').disabled = true;
     this.hint('developing…');
     this.base = await this.loadImage(id);
     if (this.current !== img) return;     // user moved on while decoding
     this.renderer.setImage(this.base);
     this.draw();
+    this.stageReady = true;
+    document.getElementById('export-btn').disabled = false;
     this.hint(null);
     this.preloadNeighbors(id);
   }
 
   close() {
+    closeIdCard();
+    this.setDropper(false);
     this.el.hidden = true;
     document.body.style.overflow = '';
     resetInterfaceDye();
@@ -217,10 +228,75 @@ export class Focus {
     for (const [hex] of img.palette) {
       const b = document.createElement('button');
       b.style.background = hex;
-      b.title = `${hex} — click to copy`;
-      b.addEventListener('click', () => { navigator.clipboard.writeText(hex); toast(`${hex} copied`); });
+      b.title = `${hex} — click to identify`;
+      b.addEventListener('click', () => this.identify(hex));
       strip.appendChild(b);
     }
+  }
+
+  identify(hex) {
+    openIdCard(hex, {
+      src: this.current ? `OT-${String(this.current.num).padStart(2, '0')}` : null,
+      onArchiveChange: () => { if (this.activeTab === 'palette') this.showTab('palette'); },
+    });
+  }
+
+  // ---------- eyedropper ----------
+
+  bindDropper() {
+    const btn = document.getElementById('dropper-btn');
+    const modes = document.getElementById('drop-modes');
+    const canvas = this.canvas;
+    this.readout = document.createElement('div');
+    this.readout.className = 'drop-readout';
+    this.readout.hidden = true;
+    document.body.appendChild(this.readout);
+
+    btn.addEventListener('click', () => this.setDropper(!this.dropperOn));
+    modes.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      store.dropMode = +b.dataset.dm;
+      this.syncDropModes();
+    });
+
+    const radii = [0, 2, 12];
+    const sample = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const rgb = this.renderer.readRect(x, y, radii[store.dropMode]);
+      return rgb ? rgbToHex(rgb) : null;
+    };
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.dropperOn || !this.stageReady) return;
+      const hex = sample(e);
+      if (!hex) return;
+      this.readout.hidden = false;
+      this.readout.style.left = (e.clientX + 16) + 'px';
+      this.readout.style.top = (e.clientY + 18) + 'px';
+      this.readout.innerHTML = `<span class="sw" style="background:${hex}"></span><span class="mono">${hex}</span>`;
+    });
+    canvas.addEventListener('pointerleave', () => { this.readout.hidden = true; });
+    canvas.addEventListener('click', (e) => {
+      if (!this.dropperOn || !this.stageReady) return;
+      const hex = sample(e);
+      if (hex) this.identify(hex);
+    });
+  }
+
+  setDropper(on) {
+    this.dropperOn = on;
+    document.getElementById('dropper-btn').classList.toggle('accent-on', on);
+    document.getElementById('drop-modes').hidden = !on;
+    this.canvas.classList.toggle('picking', on);
+    if (!on && this.readout) this.readout.hidden = true;
+    if (on) this.syncDropModes();
+  }
+
+  syncDropModes() {
+    for (const b of document.querySelectorAll('#drop-modes button'))
+      b.classList.toggle('active', +b.dataset.dm === store.dropMode);
   }
 
   // ---------- similar ----------
@@ -519,19 +595,45 @@ export class Focus {
   tab_palette(body) {
     const img = this.current;
     const g = this.group(body, 'THE PALETTE');
-    this.note(g, 'Click a colour to copy it.');
+    const VIEWS = ['dominant', 'vivid', 'muted', 'accents'];
+    this.seg(g, ['Dominant', 'Vivid', 'Muted', 'Accents'],
+      () => VIEWS.indexOf(store.palView),
+      (i) => { store.palView = VIEWS[i]; this.showTab('palette'); });
+
+    let entries;
+    if (store.palView === 'dominant') {
+      entries = img.palette;
+    } else if (!this.stageReady) {
+      this.note(g, 'Still developing — this view arrives with the photograph.');
+      return;
+    } else {
+      entries = extractPalettes(this.base, img.id)[store.palView];
+    }
+    if (!entries || !entries.length) {
+      this.note(g, store.palView === 'accents'
+        ? 'No rare sparks in this one — its colours all pull the same way.'
+        : 'Nothing qualifies in this surface. Try another view.');
+      return;
+    }
+    this.note(g, 'Click a colour to name it, match it to paint, and mix it.');
     const list = document.createElement('div');
     list.className = 'pal-list';
-    for (const [hex, share] of img.palette) {
+    for (const [hex, share] of entries) {
       const b = document.createElement('button');
       b.className = 'pal-item';
       b.innerHTML = `<span class="sw" style="background:${hex}"></span><span class="hex">${hex}</span><span class="share">${Math.round(share * 100)}%</span>`;
-      b.addEventListener('click', () => { navigator.clipboard.writeText(hex); toast(`${hex} copied`); });
+      b.addEventListener('click', () => this.identify(hex));
       list.appendChild(b);
     }
     g.appendChild(list);
+    this.wideBtn(g, 'Keep all in Colours', () => {
+      const src = `OT-${String(img.num).padStart(2, '0')}`;
+      let added = 0;
+      for (const [hex] of entries) if (store.addColor(hex, src)) added++;
+      toast(added ? `${added} colour${added === 1 ? '' : 's'} kept` : 'Already all kept');
+    });
     this.wideBtn(g, 'Copy all as list', () => {
-      navigator.clipboard.writeText(img.palette.map(([h, s]) => `${h}  ${Math.round(s * 100)}%`).join('\n'));
+      navigator.clipboard.writeText(entries.map(([h, s]) => `${h}  ${Math.round(s * 100)}%`).join('\n'));
       toast('Palette copied');
     });
   }
@@ -574,9 +676,13 @@ export class Focus {
     });
     this.wideBtn(g1, 'Whole photograph', () => { this.params.crop = [0, 0, 1, 1]; this.draw(); });
     this.chipRow(g1, [{
-      name: 'Mirror tile ×4',
+      name: 'Tile 2×2',
       active: this.params.tileMode === 1,
-      on: () => { this.params.tileMode = this.params.tileMode ? 0 : 1; this.showTab('remix'); this.draw(); },
+      on: () => { this.params.tileMode = this.params.tileMode === 1 ? 0 : 1; this.showTab('remix'); this.draw(); },
+    }, {
+      name: 'Tile 4×4',
+      active: this.params.tileMode === 2,
+      on: () => { this.params.tileMode = this.params.tileMode === 2 ? 0 : 2; this.showTab('remix'); this.draw(); },
     }]);
 
     const g2 = this.group(body, 'DREAM');
@@ -636,6 +742,7 @@ export class Focus {
 
   exportPNG() {
     if (!this.current) return;
+    if (!this.stageReady) { toast('Still developing — one moment'); return; }
     this.draw();
     const num = String(this.current.num).padStart(2, '0');
     this.canvas.toBlob((blob) => {
